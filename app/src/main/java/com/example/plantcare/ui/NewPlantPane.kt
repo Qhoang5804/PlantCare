@@ -1,7 +1,5 @@
 package com.example.plantcare.ui
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -37,6 +36,7 @@ import com.example.plantcare.ui.theme.Primary
  * location, photo and water amount are up to the user. Save plant stays disabled until a name is
  * typed.
  * @param onDraftChange called with the updated form on every change
+ * @param onIdentify called when Identify plant is tapped (the button works only once there is a photo)
  * @param onSave called when Save plant is tapped
  * @param onCancel called when Cancel is tapped
  */
@@ -45,13 +45,13 @@ fun NewPlantPane(
     draft: NewPlantDraft,
     readings: SensorReadings,
     onDraftChange: (NewPlantDraft) -> Unit,
+    onIdentify: () -> Unit,
     onSave: () -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val cameraLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.TakePicturePreview()
-    ) { bitmap -> if (bitmap != null) onDraftChange(draft.copy(photo = bitmap)) }
+    // Opens the system camera app and returns a full-resolution photo, shrunk to a sensible size
+    val takePhoto = rememberPlantCamera { bitmap -> onDraftChange(draft.copy(photo = bitmap)) }
 
     val fieldColors = OutlinedTextFieldDefaults.colors(
         focusedBorderColor = Primary,
@@ -83,11 +83,19 @@ fun NewPlantPane(
                 Spacer(Modifier.height(5.dp))
                 Text("Name it, add a photo and set how much water it needs.", style = PlantText.Subtitle)
             }
-            OutlinedPillButton(
-                text = if (draft.photo == null) "Take photo" else "Retake photo",
-                icon = Icons.Outlined.PhotoCamera,
-                onClick = { cameraLauncher.launch(null) },
-            )
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedPillButton(
+                    text = if (draft.photo == null) "Take photo" else "Retake photo",
+                    icon = Icons.Outlined.PhotoCamera,
+                    onClick = takePhoto,
+                )
+                OutlinedPillButton(
+                    text = "Identify plant",
+                    icon = Icons.Outlined.Search,
+                    onClick = onIdentify,
+                    enabled = draft.photo != null,
+                )
+            }
         }
 
         // Name and location

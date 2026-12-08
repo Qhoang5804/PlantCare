@@ -15,8 +15,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * Sends a photo to the Plant.id service and turns the answer into a short list of matches. Each
- * identification costs one credit on your Plant.id account. The key comes from [ApiKeys].
+ * Sends a photo to the PlantID service and turns the answer into a short list of matches. Each
+ * identification costs one credit on your PlantID account. The key comes from [ApiKeys].
  */
 object PlantIdClient {
     // details= chooses the extra fields to get back for each match
@@ -68,7 +68,7 @@ object PlantIdClient {
         }
     }
 
-    /** Turns an HTTP error code from Plant.id into a sentence for the user. */
+    /** Turns an HTTP error code from PlantID into a sentence for the user. */
     private fun describeError(code: Int, body: String): String = when (code) {
         401, 403 -> "Plant.id did not accept the API key (code $code). Check the key in ApiKeys.kt."
         429 -> "Plant.id says there have been too many requests. Try again in a moment."
@@ -77,7 +77,7 @@ object PlantIdClient {
 
     /**
      * Reads the JSON answer: whether it looks like a plant, and the top matches with their common
-     * names and care paragraphs. Fields the service leaves out come out as null.
+     * names and care paragraphs. Fields the service leaves outcome as null.
      */
     private fun parse(text: String): IdentifyState {
         val result = JSONObject(text).optJSONObject("result")

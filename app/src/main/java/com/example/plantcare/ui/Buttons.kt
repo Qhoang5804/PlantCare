@@ -58,13 +58,20 @@ fun FilledPillButton(
 
 /**
  * The white button with a light border, used for secondary actions such as AI plant ID, Take photo
- * and Cancel.
+ * and Cancel. It is greyed out and ignores taps while [enabled] is false.
  */
 @Composable
-fun OutlinedPillButton(text: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun OutlinedPillButton(
+    text: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
     OutlinedButton(
         onClick = onClick,
         modifier = modifier,
+        enabled = enabled,
         shape = ButtonShape,
         border = BorderStroke(1.dp, Border),
         colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = OutlineButtonText),

@@ -7,6 +7,9 @@
     <!-- Bluetooth LE is optional at install time; the app explains if it is missing. -->
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
 
+    <!-- Needed to send the photo to Plant.id -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- Android 12 and newer -->
     <uses-permission
         android:name="android.permission.BLUETOOTH_SCAN"
@@ -32,5 +35,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Lets the camera app save a full-resolution photo for this app (see res/xml/file_paths.xml) -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 </manifest>

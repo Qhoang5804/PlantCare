@@ -12,10 +12,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,7 +31,6 @@ import com.example.plantcare.ui.theme.OutlineButtonText
 import com.example.plantcare.ui.theme.PlantText
 import com.example.plantcare.ui.theme.Primary
 import com.example.plantcare.ui.theme.Shell
-import com.example.plantcare.ui.theme.StatusWarn
 import kotlin.math.roundToInt
 
 /**
@@ -87,7 +84,6 @@ fun IdentifyDialog(
                         )
                     }
                     if (state.suggestions.isEmpty()) Text("No match found.", style = PlantText.Subtitle)
-                    if (state.suggestions.any { it.bestWatering != null || it.bestLight != null }) TipsNotSavedNotice()
                     state.suggestions.forEach { SuggestionCard(it, onUseName) }
                 }
                 is IdentifyState.Idle -> {}
@@ -98,24 +94,6 @@ fun IdentifyDialog(
             TextButton(onClick = onDismiss) { Text("Close", color = OutlineButtonText) }
         },
     )
-}
-
-/**
- * A warning label above the matches: the watering and light tips are only shown here and are not
- * stored anywhere, so they are gone once the pop-up is closed.
- */
-@Composable
-private fun TipsNotSavedNotice() {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Icon(Icons.Outlined.Info, contentDescription = null, tint = StatusWarn, modifier = Modifier.size(20.dp))
-        Text(
-            "Care tips are not saved. They disappear when you close this window or tap Use name.",
-            style = PlantText.Note,
-        )
-    }
 }
 
 /**

@@ -2,6 +2,7 @@ package com.example.plantcare
 
 import android.app.Application
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -9,18 +10,24 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.plantcare.data.BleSensorClient
 import com.example.plantcare.data.PlantDatabase
+import com.example.plantcare.data.PlantIdClient
 import com.example.plantcare.data.PlantRepository
 import com.example.plantcare.data.SensorRepository
 import com.example.plantcare.data.SensorSettings
+import com.example.plantcare.model.IdentifyState
 import com.example.plantcare.model.NewPlantDraft
 import com.example.plantcare.model.Plant
+import com.example.plantcare.model.PlantSuggestion
 import com.example.plantcare.model.SensorConnection
 import com.example.plantcare.model.SensorReadings
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
@@ -137,6 +144,68 @@ class PlantsViewModel(app: Application) : AndroidViewModel(app) {
             selectedPlantId = id
             draft = null
         }
+    }
+
+    // ----- Identify plant (Plant.id) -----
+
+    /** What the Identify pop-up is showing. Idle means it is closed. */
+    var identifyState by mutableStateOf<IdentifyState>(IdentifyState.Idle)
+        private set
+
+    /** Which saved plant the pop-up is about, or null if it is about the Add plant form. */
+    private var identifyTargetId: Int? = null
+    private var identifyJob: Job? = null
+
+    /** Identifies the photo in the Add plant form. Ignored if the form has no photo. */
+    fun identifyDraftPlant() {
+        val photo = draft?.photo ?: return
+        startIdentify(targetId = null) { photo }
+    }
+
+    /** Identifies the saved photo of [plant]. Ignored if the plant has no photo. */
+    fun identifyPlant(plant: Plant) {
+        val file = plant.photo ?: return
+        startIdentify(targetId = plant.id) { BitmapFactory.decodeFile(file.path) }
+    }
+
+    /**
+     * Opens the pop-up with a spinner, loads the photo and sends it to Plant.id in the background,
+     * then shows what came back. A request still running from before is cancelled first.
+     */
+    private fun startIdentify(targetId: Int?, loadPhoto: () -> Bitmap?) {
+        identifyJob?.cancel()
+        identifyTargetId = targetId
+        identifyState = IdentifyState.Loading
+        identifyJob = viewModelScope.launch {
+            val photo = withContext(Dispatchers.IO) { loadPhoto() }
+            identifyState = if (photo == null) {
+                IdentifyState.Error("The photo could not be read.")
+            } else {
+                PlantIdClient.identify(photo)
+            }
+        }
+    }
+
+    /**
+     * Gives the plant (or the Add plant form) the name of the match the user picked, then closes
+     * the pop-up.
+     */
+    fun useIdentifiedName(suggestion: PlantSuggestion) {
+        val name = suggestion.displayName
+        val plantId = identifyTargetId
+        if (plantId == null) {
+            draft = draft?.copy(name = name)
+        } else {
+            viewModelScope.launch { repository.setName(plantId, name) }
+        }
+        dismissIdentify()
+    }
+
+    /** Closes the Identify pop-up and cancels any request still in progress. */
+    fun dismissIdentify() {
+        identifyJob?.cancel()
+        identifyState = IdentifyState.Idle
+        identifyTargetId = null
     }
 
     // ----- Existing plants -----

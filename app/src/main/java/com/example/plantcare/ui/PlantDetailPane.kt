@@ -1,8 +1,6 @@
 package com.example.plantcare.ui
 
 import android.graphics.Bitmap
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -42,6 +41,7 @@ import com.example.plantcare.ui.theme.PlantText
  * @param onWaterChange called with the final value when the user lets go of the slider, so the
  *    database is not written on every pixel of movement
  * @param onPhotoTaken called with the photo from the camera
+ * @param onIdentify called when Identify plant is tapped (the button works only if the plant has a photo)
  * @param sensorConnection the Bluetooth link, used to enable the Water now button and show progress
  * @param onWaterNow called with the amount in millilitres when Water now is tapped
  * @param onStopWatering called when Stop is tapped during a watering
@@ -56,6 +56,7 @@ fun PlantDetailPane(
     readings: SensorReadings,
     onWaterChange: (Int) -> Unit,
     onPhotoTaken: (Bitmap) -> Unit,
+    onIdentify: () -> Unit,
     sensorConnection: SensorConnection,
     onWaterNow: (Int) -> Unit,
     onStopWatering: () -> Unit,
@@ -65,11 +66,8 @@ fun PlantDetailPane(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Opens the system camera app and returns a small preview bitmap (no permission needed).
-    // TODO (later): switch to TakePicture + FileProvider for full-resolution photos.
-    val cameraLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.TakePicturePreview()
-    ) { bitmap -> if (bitmap != null) onPhotoTaken(bitmap) }
+    // Opens the system camera app and returns a full-resolution photo, shrunk to a sensible size
+    val takePhoto = rememberPlantCamera { bitmap -> onPhotoTaken(bitmap) }
 
     // Local slider position keeps dragging smooth; it is saved to the database only when the drag ends.
     var water by remember(plant.id, plant.waterMl) { mutableIntStateOf(plant.waterMl) }
@@ -97,11 +95,19 @@ fun PlantDetailPane(
                 Spacer(Modifier.height(5.dp))
                 Text("Plant health and care preferences", style = PlantText.Subtitle)
             }
-            OutlinedPillButton(
-                text = if (plant.photo == null) "Take photo" else "Retake photo",
-                icon = Icons.Outlined.PhotoCamera,
-                onClick = { cameraLauncher.launch(null) },
-            )
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedPillButton(
+                    text = if (plant.photo == null) "Take photo" else "Retake photo",
+                    icon = Icons.Outlined.PhotoCamera,
+                    onClick = takePhoto,
+                )
+                OutlinedPillButton(
+                    text = "Identify plant",
+                    icon = Icons.Outlined.Search,
+                    onClick = onIdentify,
+                    enabled = plant.photo != null,
+                )
+            }
         }
 
         ReadingsRow(waterMl = water, readings = readings, modifier = Modifier.padding(top = 34.dp))

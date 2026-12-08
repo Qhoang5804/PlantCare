@@ -30,6 +30,10 @@ interface PlantDao {
     @Query("UPDATE plants SET waterMl = :ml WHERE id = :id")
     suspend fun updateWater(id: Int, ml: Int)
 
+    /** Changes the name of one plant. */
+    @Query("UPDATE plants SET name = :name WHERE id = :id")
+    suspend fun updateName(id: Int, name: String)
+
     /** Looks up the photo file name for a plant, or null if it has no photo. */
     @Query("SELECT photoFileName FROM plants WHERE id = :id")
     suspend fun getPhotoFileName(id: Int): String?

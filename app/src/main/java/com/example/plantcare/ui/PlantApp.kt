@@ -62,6 +62,7 @@ fun PlantApp(vm: PlantsViewModel = viewModel()) {
                     draft = draft,
                     readings = readings,
                     onDraftChange = vm::updateDraft,
+                    onIdentify = vm::identifyDraftPlant,
                     onSave = vm::savePlant,
                     onCancel = vm::cancelAddingPlant,
                     modifier = rightPane,
@@ -71,6 +72,7 @@ fun PlantApp(vm: PlantsViewModel = viewModel()) {
                     readings = readings,
                     onWaterChange = { vm.setWater(selected.id, it) },
                     onPhotoTaken = { vm.setPhoto(selected.id, it) },
+                    onIdentify = { vm.identifyPlant(selected) },
                     sensorConnection = sensorConnection,
                     onWaterNow = vm::waterNow,
                     onStopWatering = vm::stopWatering,
@@ -83,6 +85,12 @@ fun PlantApp(vm: PlantsViewModel = viewModel()) {
                 else -> EmptyPane(rightPane)
             }
         }
+
+        IdentifyDialog(
+            state = vm.identifyState,
+            onUseName = vm::useIdentifiedName,
+            onDismiss = vm::dismissIdentify,
+        )
     }
 }
 

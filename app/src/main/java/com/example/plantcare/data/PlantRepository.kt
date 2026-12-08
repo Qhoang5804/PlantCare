@@ -46,6 +46,9 @@ class PlantRepository(
     /** Saves a plant's preferred water amount in millilitres. */
     suspend fun setWater(id: Int, ml: Int) = dao.updateWater(id, ml)
 
+    /** Renames a plant. */
+    suspend fun setName(id: Int, name: String) = dao.updateName(id, name)
+
     /**
      * Saves a bitmap as a new JPEG in the photos folder, points the plant at it and deletes the old
      * photo file. Each photo gets a unique file name (plant id plus timestamp) so the image loader
