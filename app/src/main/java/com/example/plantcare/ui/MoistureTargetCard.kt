@@ -19,8 +19,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -54,23 +52,21 @@ private const val TARGET_STEP = 5
  * profiles. The slider position moves smoothly while dragging and is saved and queued for the sensor
  * only when the user lets go. The note at the bottom says whether the sensor already holds this
  * value or is still waiting to receive it at its next wake-up.
- * It also holds the switch that connects this plant to the valve: the plant that is switched on gets
- * watered with its own water level ([waterLevel]) each time the soil is below the target.
+ * It also says which plant the valve waters (chosen with the Select button in the plant
+ * list) and which water level that plant uses.
  * @param targetPercent the saved target on the 0-100% scale
  * @param synced true once the sensor has confirmed it holds the current target and water level
  * @param onTargetChange called with the final value when the user lets go of the slider
- * @param isValvePlant true if the valve waters this plant
- * @param waterLevel this plant's water level, which the sensor uses if [isValvePlant]
- * @param onValvePlantChange called with true when the user connects this plant to the valve, false when they disconnect it
+ * @param valvePlantName the name of the plant the valve waters, or null if none is selected
+ * @param valveLevel that plant's water level, or null if none is selected
  */
 @Composable
 fun MoistureTargetCard(
     targetPercent: Int,
     synced: Boolean,
     onTargetChange: (Int) -> Unit,
-    isValvePlant: Boolean,
-    waterLevel: WaterLevel,
-    onValvePlantChange: (Boolean) -> Unit,
+    valvePlantName: String?,
+    valveLevel: WaterLevel?,
     modifier: Modifier = Modifier,
 ) {
     // Local position keeps dragging smooth; it is saved only when the drag ends
@@ -130,18 +126,16 @@ fun MoistureTargetCard(
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("The valve waters this plant", style = PlantText.CardName)
+                    Text("Watering plant", style = PlantText.CardName)
                     Text(
-                        if (isValvePlant) "Each time the soil is below the target, it waters with the ${waterLevel.label.lowercase()} level."
-                        else "Switch on to let the sensor water this plant automatically with its water level.",
+                        if (valvePlantName != null && valveLevel != null) {
+                            "Each time the soil is below the target, the valve waters with ${valvePlantName}'s ${valveLevel.label.lowercase()} level."
+                        } else {
+                            "No plant is selected for watering. Tap Select on a plant in the list."
+                        },
                         style = PlantText.CardLocation,
                     )
                 }
-                Switch(
-                    checked = isValvePlant,
-                    onCheckedChange = onValvePlantChange,
-                    colors = SwitchDefaults.colors(checkedTrackColor = SliderGreen),
-                )
             }
 
             HorizontalDivider(modifier = Modifier.padding(top = 18.dp), color = BorderSoft)

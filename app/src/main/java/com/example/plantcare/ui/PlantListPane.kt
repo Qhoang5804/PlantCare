@@ -22,6 +22,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -52,12 +54,14 @@ import com.example.plantcare.ui.theme.WarmBg
 import com.example.plantcare.ui.theme.WarmFg
 
 /**
- * The left pane: greeting header, sensor status card, the "Your plants" heading with the AI plant ID
+ * The left pane: greeting header, sensor status card, the Your plants heading with the AI plant ID
  * and Add plant buttons, the optional AI tip, and one card per plant. Scrolls when there are many
  * plants.
  * @param selectedPlantId the plant to highlight, or null to highlight none (used while the Add plant
  *    form is open)
  * @param onPlantClick called with the plant's id when a card is tapped
+ * @param valvePlantId the plant the valve waters (the one whose Select button is greyed out), or null
+ * @param onUseForWatering called with the plant's id when its Select button is tapped
  * @param onAddPlant called when the Add plant button is tapped
  */
 @Composable
@@ -70,6 +74,8 @@ fun PlantListPane(
     selectedPlantId: Int?,
     showIdentifierTip: Boolean,
     onPlantClick: (Int) -> Unit,
+    valvePlantId: Int?,
+    onUseForWatering: (Int) -> Unit,
     onToggleIdentifierTip: () -> Unit,
     onAddPlant: () -> Unit,
     modifier: Modifier = Modifier,
@@ -97,11 +103,7 @@ fun PlantListPane(
             ) {
                 Text("Your plants", style = PlantText.SectionTitle)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedPillButton(
-                        "AI plant ID",
-                        Icons.Outlined.AutoAwesome,
-                        onToggleIdentifierTip,
-                    )
+                    OutlinedPillButton("AI plant ID", Icons.Outlined.AutoAwesome, onToggleIdentifierTip)
                     FilledPillButton("Add plant", Icons.Outlined.Add, onAddPlant)
                 }
             }
@@ -116,6 +118,8 @@ fun PlantListPane(
                 plant = plant,
                 readings = readings,
                 selected = plant.id == selectedPlantId,
+                usedForWatering = plant.id == valvePlantId,
+                onUseForWatering = { onUseForWatering(plant.id) },
                 onClick = { onPlantClick(plant.id) },
             )
         }
@@ -169,10 +173,18 @@ private fun IdentifierTip() {
 /**
  * One tappable row for a plant: photo or leaf icon, name and location, three stats and a status dot
  * (green, or orange when the plant needs attention). When [selected] is true it gets a highlight
- * border and shadow.
+ * border and shadow. Under the name is the Select button: tapping it makes the valve use
+ * this plant's water level. It is greyed out and reads Selected while [usedForWatering] is true.
  */
 @Composable
-private fun PlantCard(plant: Plant, readings: SensorReadings, selected: Boolean, onClick: () -> Unit) {
+private fun PlantCard(
+    plant: Plant,
+    readings: SensorReadings,
+    selected: Boolean,
+    usedForWatering: Boolean,
+    onUseForWatering: () -> Unit,
+    onClick: () -> Unit,
+) {
     val warm = plant.needsAttention
     Surface(
         onClick = onClick,
@@ -199,6 +211,12 @@ private fun PlantCard(plant: Plant, readings: SensorReadings, selected: Boolean,
                 Text(plant.name, style = PlantText.CardName, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(4.dp))
                 Text(plant.location, style = PlantText.CardLocation, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(10.dp))
+                if (usedForWatering) {
+                    FilledPillButton("Selected", Icons.Outlined.Check, onClick = {}, enabled = false)
+                } else {
+                    OutlinedPillButton("Select", Icons.Outlined.WaterDrop, onUseForWatering)
+                }
             }
 
             // Stats, separated from the name by a thin left border
