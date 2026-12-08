@@ -13,7 +13,7 @@ data class PlantEntity(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val name: String,
     val location: String,
-    val waterMl: Int,
+    val waterLevel: Int,   // the code of a WaterLevel: 0 low, 1 medium, 2 heavy
     val photoFileName: String? = null,
     val needsAttention: Boolean = false,
 )

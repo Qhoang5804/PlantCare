@@ -85,6 +85,16 @@ class BleSensorClient(
     @Volatile var onTargetDelivered: ((Int) -> Unit)? = null
 
     /**
+     * The water level to send to the sensor at every sync (a WaterLevel code: 0 low, 1 medium,
+     * 2 heavy), or null to send nothing. The sensor opens the valve for the time it has set for that
+     * level each time it waters. Set by the view model.
+     */
+    @Volatile var level: Int? = null
+
+    /** Called with the level once the sensor has accepted it. Set by the view model. */
+    @Volatile var onLevelDelivered: ((Int) -> Unit)? = null
+
+    /**
      * Commands waiting to be written to the sensor. Android allows only one write at a time, so
      * they go out one after another (see [sendNextQueued]).
      */
@@ -289,6 +299,8 @@ class BleSensorClient(
                 command == null -> {}
                 command.startsWith(TARGET_PREFIX) ->
                     if (ok) command.removePrefix(TARGET_PREFIX).trim().toIntOrNull()?.let { onTargetDelivered?.invoke(it) }
+                command.startsWith(LEVEL_PREFIX) ->
+                    if (ok) command.removePrefix(LEVEL_PREFIX).trim().toIntOrNull()?.let { onLevelDelivered?.invoke(it) }
                 command == ACK_COMMAND -> {
                     handler.removeCallbacks(disconnectAfterAck)
                     handler.postDelayed(disconnectAfterAck, DISCONNECT_AFTER_ACK_MS)
@@ -364,8 +376,8 @@ class BleSensorClient(
     }
 
     /**
-     * Called when the whole batch has arrived. Sends the moisture target (if there is one) and then
-     * an "ACK" command, which tells the sensor it can clear its stored readings and go back to sleep.
+     * Called when the whole batch has arrived. Sends the moisture target and the water level (each only
+     * if there is one) and then an "ACK" command, which tells the sensor it can clear its stored readings and go back to sleep.
      * The connection is closed a moment after the ACK is confirmed, or after a few seconds anyway if
      * that confirmation never comes. Only runs once per connection, because the sensor repeats its
      * readings until it hears the ACK.
@@ -374,6 +386,7 @@ class BleSensorClient(
         if (ackSent) return
         ackSent = true
         targetRaw?.let { queueCommand("$TARGET_PREFIX$it") }
+        level?.let { queueCommand("$LEVEL_PREFIX$it") }
         queueCommand(ACK_COMMAND)
         sendNextQueued()
         handler.postDelayed(disconnectAfterAck, DISCONNECT_FALLBACK_MS)
@@ -444,11 +457,11 @@ class BleSensorClient(
     }
 
     /**
-     * Asks the ESP32 to open the valve for long enough to release [ml] millilitres. The ESP32 works out
-     * the open time and enforces its own safety limits. Progress comes back through [state]. Only
-     * possible while the sensor is awake and connected.
+     * Asks the ESP32 to water once with the given level (a WaterLevel code: 0 low, 1 medium, 2 heavy).
+     * The ESP32 uses the open time it has set for that level and enforces its own safety limits.
+     * Progress comes back through [state]. Only possible while the sensor is awake and connected.
      */
-    fun waterNow(ml: Int) = sendWateringCommand("WATER $ml")
+    fun waterNow(level: Int) = sendWateringCommand("WATER $level")
 
     /** Asks the ESP32 to close the valve immediately, ending any watering in progress. */
     fun stopWatering() = sendWateringCommand("STOP")
@@ -471,7 +484,7 @@ class BleSensorClient(
 
     /**
      * Writes a short text command to the ESP32's command characteristic. Returns false if that was
-     * not possible (not connected, old firmware, or Android refused the write).
+     * not possible (not connected, old firmware, or Android refuse writes).
      */
     @Suppress("DEPRECATION")
     private fun writeCommand(command: String): Boolean {
@@ -504,6 +517,7 @@ class BleSensorClient(
         private const val DESIRED_MTU = 185   // matches BLEDevice::setMTU(185) in the ESP32 sketch
         private const val RESCAN_DELAY_MS = 2_000L           // pause before waiting for the next wake-up
         private const val TARGET_PREFIX = "TARGET "          // command that sets the moisture target
+        private const val LEVEL_PREFIX = "LEVEL "            // command that sets the water level (0, 1 or 2)
         private const val ACK_COMMAND = "ACK"                // command that lets the sensor go to sleep
         private const val DISCONNECT_AFTER_ACK_MS = 300L     // pause after the ACK is confirmed, before disconnecting
         private const val DISCONNECT_FALLBACK_MS = 3_000L    // disconnect anyway if the ACK is never confirmed

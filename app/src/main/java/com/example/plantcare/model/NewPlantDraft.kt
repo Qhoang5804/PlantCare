@@ -9,6 +9,6 @@ import android.graphics.Bitmap
 data class NewPlantDraft(
     val name: String = "",
     val location: String = "",
-    val waterMl: Int = 250,
+    val waterLevel: WaterLevel = WaterLevel.Default,
     val photo: Bitmap? = null,
 )

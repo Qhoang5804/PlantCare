@@ -120,11 +120,11 @@ fun NewPlantPane(
             )
         }
 
-        ReadingsRow(waterMl = draft.waterMl, readings = readings, modifier = Modifier.padding(top = 28.dp))
+        ReadingsRow(waterLevel = draft.waterLevel, readings = readings, modifier = Modifier.padding(top = 28.dp))
 
         WaterPreferenceCard(
-            waterMl = draft.waterMl,
-            onWaterChange = { onDraftChange(draft.copy(waterMl = it)) },
+            level = draft.waterLevel,
+            onLevelChange = { onDraftChange(draft.copy(waterLevel = it)) },
             note = "Saved when you tap Save plant",
             modifier = Modifier.padding(top = 22.dp),
         )

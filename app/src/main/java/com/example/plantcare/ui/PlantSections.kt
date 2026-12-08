@@ -1,6 +1,8 @@
 package com.example.plantcare.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,8 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,28 +27,25 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.plantcare.model.SensorReadings
+import com.example.plantcare.model.WaterLevel
+import com.example.plantcare.ui.theme.Border
+import com.example.plantcare.ui.theme.OutlineButtonText
+import com.example.plantcare.ui.theme.Primary
 import com.example.plantcare.ui.theme.BlueBg
 import com.example.plantcare.ui.theme.BlueFg
 import com.example.plantcare.ui.theme.BorderSoft
 import com.example.plantcare.ui.theme.CardWhite
 import com.example.plantcare.ui.theme.PlantText
 import com.example.plantcare.ui.theme.SavedDot
-import com.example.plantcare.ui.theme.SliderGreen
-import com.example.plantcare.ui.theme.SliderTrack
-import kotlin.math.roundToInt
-
-private const val MIN_WATER = 50
-private const val MAX_WATER = 1000
-private const val WATER_STEP = 25
 
 /**
- * The row of four tiles: this plant's water amount plus the shared sensor readings (moisture,
+ * The row of four tiles: this plant's water level plus the shared sensor readings (moisture,
  * temperature, light).
  */
 @Composable
-fun ReadingsRow(waterMl: Int, readings: SensorReadings, modifier: Modifier = Modifier) {
+fun ReadingsRow(waterLevel: WaterLevel, readings: SensorReadings, modifier: Modifier = Modifier) {
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        ReadingTile("Water amount", "$waterMl ml", Modifier.weight(1f))
+        ReadingTile("Water level", waterLevel.label, Modifier.weight(1f))
         ReadingTile("Soil moisture", readings.moistureText, Modifier.weight(1f))
         ReadingTile("Temperature", readings.temperatureText, Modifier.weight(1f))
         ReadingTile("Light intensity", readings.lightText, Modifier.weight(1f))
@@ -67,19 +64,19 @@ private fun ReadingTile(label: String, value: String, modifier: Modifier = Modif
 }
 
 /**
- * The card with the preferred-water slider (50 to 1,000 ml in steps of 25), shared by the detail
- * pane and the Add plant form.
- * @param onWaterChange called continuously while the slider moves
- * @param onWaterChangeFinished called once when the user lets go
+ * The card for choosing how much water a plant gets each time: three buttons, Low, Medium and
+ * Heavy. Each level is a set valve open time, which is configured on the sensor itself. Shared by
+ * the detail pane and the Add plant form.
+ * @param level the selected level
+ * @param onLevelChange called when the user taps a level
  * @param note the small line at the bottom, for example how the value gets saved
  */
 @Composable
 fun WaterPreferenceCard(
-    waterMl: Int,
-    onWaterChange: (Int) -> Unit,
+    level: WaterLevel,
+    onLevelChange: (WaterLevel) -> Unit,
     note: String,
     modifier: Modifier = Modifier,
-    onWaterChangeFinished: () -> Unit = {},
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -96,32 +93,31 @@ fun WaterPreferenceCard(
                     Icon(Icons.Outlined.WaterDrop, contentDescription = null, tint = BlueFg, modifier = Modifier.size(22.dp))
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Preferred water amount", style = PlantText.PreferenceTitle)
+                    Text("Water level", style = PlantText.PreferenceTitle)
                     Spacer(Modifier.height(4.dp))
                     Text("Choose how much water to give this plant each time.", style = PlantText.PreferenceDesc)
                 }
-                Text("$waterMl ml", style = PlantText.PreferenceValue)
+                Text(level.label, style = PlantText.PreferenceValue)
             }
 
-            Slider(
-                value = waterMl.toFloat(),
-                onValueChange = { onWaterChange(it.roundToInt()) },
-                onValueChangeFinished = onWaterChangeFinished,
-                valueRange = MIN_WATER.toFloat()..MAX_WATER.toFloat(),
-                steps = (MAX_WATER - MIN_WATER) / WATER_STEP - 1,
-                colors = SliderDefaults.colors(
-                    thumbColor = SliderGreen,
-                    activeTrackColor = SliderGreen,
-                    inactiveTrackColor = SliderTrack,
-                    activeTickColor = Color.Transparent,
-                    inactiveTickColor = Color.Transparent,
-                ),
+            Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 28.dp),
-            )
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("$MIN_WATER ml", style = PlantText.RangeLabel)
-                Text("1,000 ml", style = PlantText.RangeLabel)
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                WaterLevel.entries.forEach { option ->
+                    LevelButton(
+                        level = option,
+                        selected = option == level,
+                        onClick = { onLevelChange(option) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
+            Text(
+                "Each level opens the valve for a set time. The times are set on the sensor.",
+                style = PlantText.RangeLabel,
+                modifier = Modifier.padding(top = 10.dp),
+            )
 
             HorizontalDivider(modifier = Modifier.padding(top = 24.dp), color = BorderSoft)
             Row(
@@ -132,6 +128,25 @@ fun WaterPreferenceCard(
                 Box(Modifier.size(7.dp).clip(CircleShape).background(SavedDot))
                 Text(note, style = PlantText.Note)
             }
+        }
+    }
+}
+
+/**
+ * One of the three level buttons. The selected one is filled green with white text, the others are
+ * white with a light border.
+ */
+@Composable
+private fun LevelButton(level: WaterLevel, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(14.dp)
+    Surface(
+        modifier = modifier.clip(shape).clickable(onClick = onClick),
+        shape = shape,
+        color = if (selected) Primary else CardWhite,
+        border = BorderStroke(1.dp, if (selected) Primary else Border),
+    ) {
+        Box(modifier = Modifier.padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
+            Text(level.label, style = PlantText.Button, color = if (selected) Color.White else OutlineButtonText)
         }
     }
 }

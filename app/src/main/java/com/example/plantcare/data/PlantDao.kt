@@ -26,9 +26,9 @@ interface PlantDao {
     @Query("DELETE FROM plants WHERE id = :id")
     suspend fun delete(id: Int)
 
-    /** Sets the preferred water amount, in millilitres, for one plant. */
-    @Query("UPDATE plants SET waterMl = :ml WHERE id = :id")
-    suspend fun updateWater(id: Int, ml: Int)
+    /** Sets the water level (a WaterLevel code: 0 low, 1 medium, 2 heavy) for one plant. */
+    @Query("UPDATE plants SET waterLevel = :level WHERE id = :id")
+    suspend fun updateWaterLevel(id: Int, level: Int)
 
     /** Changes the name of one plant. */
     @Query("UPDATE plants SET name = :name WHERE id = :id")

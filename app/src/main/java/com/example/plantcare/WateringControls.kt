@@ -17,19 +17,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.plantcare.model.ConnectionStatus
 import com.example.plantcare.model.SensorConnection
+import com.example.plantcare.model.WaterLevel
 import com.example.plantcare.ui.theme.CardWhite
 import com.example.plantcare.ui.theme.PlantText
 
 /**
- * The manual watering card: a Water now button that releases [waterMl] through the valve, a status
+ * The manual watering card: a Water now button that waters once with [waterLevel] through the valve, a status
  * line, and a Stop button while watering is in progress. Water now is disabled until the sensor is
  * connected, because the valve is controlled through the ESP32.
  */
 @Composable
 fun WateringControls(
-    waterMl: Int,
+    waterLevel: WaterLevel,
     connection: SensorConnection,
-    onWaterNow: (Int) -> Unit,
+    onWaterNow: (WaterLevel) -> Unit,
     onStop: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -48,12 +49,12 @@ fun WateringControls(
             }
 
             if (watering) {
-                OutlinedPillButton("Stop", Icons.Outlined.Stop, onStop)
+                OutlinedPillButton("Stop", Icons.Outlined.Stop, onStop,)
             } else {
                 FilledPillButton(
-                    text = "Water now · $waterMl ml",
+                    text = "Water now · ${waterLevel.label}",
                     icon = Icons.Outlined.WaterDrop,
-                    onClick = { onWaterNow(waterMl) },
+                    onClick = { onWaterNow(waterLevel) },
                     enabled = connected,
                 )
             }
@@ -62,7 +63,7 @@ fun WateringControls(
 }
 
 /**
- * Turns the ESP32's short status code (for example "DONE 348" or "ERROR BUSY") into a sentence
+ * Turns the ESP32's short status code (for example "DONE" or "ERROR BUSY") into a sentence
  * for the user.
  */
 private fun describeWateringStatus(connected: Boolean, raw: String?): String {
@@ -72,12 +73,12 @@ private fun describeWateringStatus(connected: Boolean, raw: String?): String {
     val parts = raw.split(" ", limit = 2)
     val value = parts.getOrNull(1) ?: ""
     return when (parts[0]) {
-        "WATERING" -> "Watering $value ml…"
-        "DONE" -> "Done. About $value ml released."
-        "STOPPED" -> "Stopped. About $value ml released."
+        "WATERING" -> "Watering…"
+        "DONE" -> "Done."
+        "STOPPED" -> "Stopped."
         "ERROR" -> when (value) {
             "BUSY" -> "Already watering."
-            "AMOUNT" -> "That amount is not allowed."
+            "AMOUNT" -> "That water level is not allowed."
             "DAILY_LIMIT" -> "Daily water limit reached."
             "NOT_CONNECTED" -> "Not connected to the sensor."
             "NO_WATERING_SUPPORT" -> "This sensor's firmware has no watering control."

@@ -35,6 +35,7 @@ fun PlantApp(vm: PlantsViewModel = viewModel()) {
     val sensorConnection by vm.sensorConnection.collectAsState()
     val moistureTarget by vm.moistureTargetPercent.collectAsState()
     val moistureTargetSynced by vm.moistureTargetSynced.collectAsState()
+    val valvePlantId by vm.valvePlantId.collectAsState()
     val draft = vm.draft
     val selected = plants.firstOrNull { it.id == vm.selectedPlantId } ?: plants.firstOrNull()
 
@@ -70,7 +71,7 @@ fun PlantApp(vm: PlantsViewModel = viewModel()) {
                 selected != null -> PlantDetailPane(
                     plant = selected,
                     readings = readings,
-                    onWaterChange = { vm.setWater(selected.id, it) },
+                    onWaterChange = { vm.setWaterLevel(selected.id, it) },
                     onPhotoTaken = { vm.setPhoto(selected.id, it) },
                     onIdentify = { vm.identifyPlant(selected) },
                     sensorConnection = sensorConnection,
@@ -79,6 +80,8 @@ fun PlantApp(vm: PlantsViewModel = viewModel()) {
                     moistureTargetPercent = moistureTarget,
                     moistureTargetSynced = moistureTargetSynced,
                     onMoistureTargetChange = vm::setMoistureTarget,
+                    isValvePlant = valvePlantId == selected.id,
+                    onValvePlantChange = { on -> vm.setValvePlant(if (on) selected.id else null) },
                     onDelete = { vm.deletePlant(selected.id) },
                     modifier = rightPane,
                 )

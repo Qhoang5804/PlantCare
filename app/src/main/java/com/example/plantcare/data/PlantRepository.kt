@@ -2,6 +2,7 @@ package com.example.plantcare.data
 
 import android.graphics.Bitmap
 import com.example.plantcare.model.Plant
+import com.example.plantcare.model.WaterLevel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -27,8 +28,8 @@ class PlantRepository(
      * Creates a new plant profile and returns its id. If a photo is given it is saved too. Called
      * when the user taps Save plant.
      */
-    suspend fun addPlant(name: String, location: String, waterMl: Int, photo: Bitmap?): Int {
-        val id = dao.insert(PlantEntity(name = name, location = location, waterMl = waterMl)).toInt()
+    suspend fun addPlant(name: String, location: String, waterLevel: WaterLevel, photo: Bitmap?): Int {
+        val id = dao.insert(PlantEntity(name = name, location = location, waterLevel = waterLevel.code)).toInt()
         if (photo != null) setPhoto(id, photo)
         return id
     }
@@ -43,8 +44,8 @@ class PlantRepository(
         if (fileName != null) withContext(Dispatchers.IO) { File(photoDir, fileName).delete() }
     }
 
-    /** Saves a plant's preferred water amount in millilitres. */
-    suspend fun setWater(id: Int, ml: Int) = dao.updateWater(id, ml)
+    /** Saves how much water a plant gets each time: low, medium or heavy. */
+    suspend fun setWaterLevel(id: Int, level: WaterLevel) = dao.updateWaterLevel(id, level.code)
 
     /** Renames a plant. */
     suspend fun setName(id: Int, name: String) = dao.updateName(id, name)
@@ -73,7 +74,7 @@ class PlantRepository(
         id = id,
         name = name,
         location = location,
-        waterMl = waterMl,
+        waterLevel = WaterLevel.fromCode(waterLevel),
         photo = photoFileName?.let { File(photoDir, it) },
         needsAttention = needsAttention,
     )

@@ -19,6 +19,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.plantcare.data.SensorRepository
 import com.example.plantcare.data.SensorSettings
+import com.example.plantcare.model.WaterLevel
 import com.example.plantcare.ui.theme.BlueBg
 import com.example.plantcare.ui.theme.BlueFg
 import com.example.plantcare.ui.theme.BorderSoft
@@ -51,15 +54,23 @@ private const val TARGET_STEP = 5
  * profiles. The slider position moves smoothly while dragging and is saved and queued for the sensor
  * only when the user lets go. The note at the bottom says whether the sensor already holds this
  * value or is still waiting to receive it at its next wake-up.
+ * It also holds the switch that connects this plant to the valve: the plant that is switched on gets
+ * watered with its own water level ([waterLevel]) each time the soil is below the target.
  * @param targetPercent the saved target on the 0-100% scale
- * @param synced true once the sensor has confirmed it holds [targetPercent]
+ * @param synced true once the sensor has confirmed it holds the current target and water level
  * @param onTargetChange called with the final value when the user lets go of the slider
+ * @param isValvePlant true if the valve waters this plant
+ * @param waterLevel this plant's water level, which the sensor uses if [isValvePlant]
+ * @param onValvePlantChange called with true when the user connects this plant to the valve, false when they disconnect it
  */
 @Composable
 fun MoistureTargetCard(
     targetPercent: Int,
     synced: Boolean,
     onTargetChange: (Int) -> Unit,
+    isValvePlant: Boolean,
+    waterLevel: WaterLevel,
+    onValvePlantChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // Local position keeps dragging smooth; it is saved only when the drag ends
@@ -114,6 +125,27 @@ fun MoistureTargetCard(
 
             HorizontalDivider(modifier = Modifier.padding(top = 24.dp), color = BorderSoft)
             Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("The valve waters this plant", style = PlantText.CardName)
+                    Text(
+                        if (isValvePlant) "Each time the soil is below the target, it waters with the ${waterLevel.label.lowercase()} level."
+                        else "Switch on to let the sensor water this plant automatically with its water level.",
+                        style = PlantText.CardLocation,
+                    )
+                }
+                Switch(
+                    checked = isValvePlant,
+                    onCheckedChange = onValvePlantChange,
+                    colors = SwitchDefaults.colors(checkedTrackColor = SliderGreen),
+                )
+            }
+
+            HorizontalDivider(modifier = Modifier.padding(top = 18.dp), color = BorderSoft)
+            Row(
                 modifier = Modifier.padding(top = 18.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(7.dp),
@@ -121,7 +153,7 @@ fun MoistureTargetCard(
                 Box(Modifier.size(7.dp).clip(CircleShape).background(if (synced) SavedDot else StatusWarn))
                 Text(
                     if (synced) {
-                        "Saved on the sensor (reading ${SensorRepository.percentToRaw(targetPercent)})"
+                        "Saved on the sensor (target reading ${SensorRepository.percentToRaw(targetPercent)})"
                     } else {
                         "Waiting to send. The sensor picks it up at its next wake-up, which can take a few hours."
                     },

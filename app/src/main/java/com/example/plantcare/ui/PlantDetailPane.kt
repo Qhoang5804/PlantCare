@@ -18,7 +18,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -28,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.example.plantcare.model.Plant
 import com.example.plantcare.model.SensorConnection
 import com.example.plantcare.model.SensorReadings
+import com.example.plantcare.model.WaterLevel
 import com.example.plantcare.ui.theme.CardWhite
 import com.example.plantcare.ui.theme.Danger
 import com.example.plantcare.ui.theme.DetailIconBg
@@ -37,40 +37,43 @@ import com.example.plantcare.ui.theme.PlantText
 
 /**
  * The right pane for an existing plant: photo, name and location, the four reading tiles, the water
- * slider and a Delete plant button.
- * @param onWaterChange called with the final value when the user lets go of the slider, so the
- *    database is not written on every pixel of movement
+ * level selector and a Delete plant button.
+ * @param onWaterChange called with the new water level when the user taps Low, Medium or Heavy
  * @param onPhotoTaken called with the photo from the camera
  * @param onIdentify called when Identify plant is tapped (the button works only if the plant has a photo)
  * @param sensorConnection the Bluetooth link, used to enable the Water now button and show progress
- * @param onWaterNow called with the amount in millilitres when Water now is tapped
+ * @param onWaterNow called with this plant's water level when Water now is tapped
  * @param onStopWatering called when Stop is tapped during a watering
  * @param moistureTargetPercent the soil moisture to keep, shared by all plants because there is one sensor
  * @param moistureTargetSynced whether the sensor has confirmed holding that target
  * @param onMoistureTargetChange called with the final value when the user lets go of the target slider
+ * @param isValvePlant whether the valve waters this plant
+ * @param onValvePlantChange called when the user switches this plant on or off for the valve
  * @param onDelete called after the user confirms in the dialog
  */
 @Composable
 fun PlantDetailPane(
     plant: Plant,
     readings: SensorReadings,
-    onWaterChange: (Int) -> Unit,
+    onWaterChange: (WaterLevel) -> Unit,
     onPhotoTaken: (Bitmap) -> Unit,
     onIdentify: () -> Unit,
     sensorConnection: SensorConnection,
-    onWaterNow: (Int) -> Unit,
+    onWaterNow: (WaterLevel) -> Unit,
     onStopWatering: () -> Unit,
     moistureTargetPercent: Int,
     moistureTargetSynced: Boolean,
     onMoistureTargetChange: (Int) -> Unit,
+    isValvePlant: Boolean,
+    onValvePlantChange: (Boolean) -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // Opens the system camera app and returns a full-resolution photo, shrunk to a sensible size
     val takePhoto = rememberPlantCamera { bitmap -> onPhotoTaken(bitmap) }
 
-    // Local slider position keeps dragging smooth; it is saved to the database only when the drag ends.
-    var water by remember(plant.id, plant.waterMl) { mutableIntStateOf(plant.waterMl) }
+    // Local copy of the level, so the buttons react instantly while the database write finishes
+    var level by remember(plant.id, plant.waterLevel) { mutableStateOf(plant.waterLevel) }
     var confirmDelete by remember(plant.id) { mutableStateOf(false) }
 
     Column(
@@ -110,12 +113,11 @@ fun PlantDetailPane(
             }
         }
 
-        ReadingsRow(waterMl = water, readings = readings, modifier = Modifier.padding(top = 34.dp))
+        ReadingsRow(waterLevel = level, readings = readings, modifier = Modifier.padding(top = 34.dp))
 
         WaterPreferenceCard(
-            waterMl = water,
-            onWaterChange = { water = it },
-            onWaterChangeFinished = { onWaterChange(water) },
+            level = level,
+            onLevelChange = { level = it; onWaterChange(it) },
             note = "Preference updates automatically",
             modifier = Modifier.padding(top = 22.dp),
         )
@@ -124,11 +126,14 @@ fun PlantDetailPane(
             targetPercent = moistureTargetPercent,
             synced = moistureTargetSynced,
             onTargetChange = onMoistureTargetChange,
+            isValvePlant = isValvePlant,
+            waterLevel = level,
+            onValvePlantChange = onValvePlantChange,
             modifier = Modifier.padding(top = 22.dp),
         )
 
         WateringControls(
-            waterMl = water,
+            waterLevel = level,
             connection = sensorConnection,
             onWaterNow = onWaterNow,
             onStop = onStopWatering,

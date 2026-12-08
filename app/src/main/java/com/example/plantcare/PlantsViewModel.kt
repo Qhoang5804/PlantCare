@@ -20,6 +20,7 @@ import com.example.plantcare.model.Plant
 import com.example.plantcare.model.PlantSuggestion
 import com.example.plantcare.model.SensorConnection
 import com.example.plantcare.model.SensorReadings
+import com.example.plantcare.model.WaterLevel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
@@ -62,13 +63,45 @@ class PlantsViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * The water level to use each time the soil is below the target, as a WaterLevel code: the level
+     * of the plant the valve is connected to, or null if no plant has been chosen (then the sensor
+     * waters nothing). It follows the plant's water level automatically.
+     */
+    val currentLevel: StateFlow<Int?> =
+        combine(repository.plants, settings.valvePlantId) { plants, id -> plants.firstOrNull { it.id == id }?.waterLevel?.code }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    init {
+        // Hand every new level to the Bluetooth client, which sends it at the next sync, and learn
+        // when the sensor has accepted it
+        viewModelScope.launch { currentLevel.collect { bleClient.level = it } }
+        bleClient.onLevelDelivered = { level ->
+            if (level == currentLevel.value) settings.markLevelDelivered(level)
+        }
+    }
+
+    /** The id of the plant the valve waters, or null if none has been chosen. */
+    val valvePlantId: StateFlow<Int?> = settings.valvePlantId
+
+    /**
+     * Chooses which plant the valve waters ([plantId]), or none (null). The sensor will give that
+     * plant's water amount each time it waters.
+     */
+    fun setValvePlant(plantId: Int?) = settings.setValvePlantId(plantId)
+
     /** The moisture the sensor should keep the soil at, in percent. Shared by all plants. */
     val moistureTargetPercent: StateFlow<Int> = settings.targetPercent
 
-    /** True once the sensor has confirmed it holds the current moisture target. */
+    /**
+     * True once the sensor has confirmed it holds the current moisture target and, if a plant is
+     * connected to the valve, the current water level.
+     */
     val moistureTargetSynced: StateFlow<Boolean> =
-        combine(settings.targetPercent, settings.deliveredPercent) { target, delivered -> target == delivered }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+        combine(settings.targetPercent, settings.deliveredPercent, currentLevel, settings.deliveredLevel) {
+                target, deliveredTarget, level, deliveredLevel ->
+            target == deliveredTarget && (level == null || level == deliveredLevel)
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     /**
      * Saves a new moisture target. It is sent to the sensor at its next Bluetooth window, so it can
@@ -140,7 +173,7 @@ class PlantsViewModel(app: Application) : AndroidViewModel(app) {
         val d = draft ?: return
         if (d.name.isBlank()) return
         viewModelScope.launch {
-            val id = repository.addPlant(d.name.trim(), d.location.trim(), d.waterMl, d.photo)
+            val id = repository.addPlant(d.name.trim(), d.location.trim(), d.waterLevel, d.photo)
             selectedPlantId = id
             draft = null
         }
@@ -216,12 +249,13 @@ class PlantsViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun deletePlant(id: Int) {
         if (selectedPlantId == id) selectedPlantId = null
+        if (settings.valvePlantId.value == id) settings.setValvePlantId(null)
         viewModelScope.launch { repository.deletePlant(id) }
     }
 
-    /** Saves a plant's preferred water amount, in millilitres. */
-    fun setWater(id: Int, ml: Int) {
-        viewModelScope.launch { repository.setWater(id, ml) }
+    /** Saves how much water a plant gets each time: low, medium or heavy. */
+    fun setWaterLevel(id: Int, level: WaterLevel) {
+        viewModelScope.launch { repository.setWaterLevel(id, level) }
     }
 
     /** Saves a newly taken photo for a plant, replacing the old one. */
@@ -240,8 +274,8 @@ class PlantsViewModel(app: Application) : AndroidViewModel(app) {
     /** Cancels a search in progress or drops the connection to the ESP32. */
     fun disconnectSensor() = bleClient.disconnect()
 
-    /** Asks the ESP32 to release [ml] millilitres of water through the valve. */
-    fun waterNow(ml: Int) = bleClient.waterNow(ml)
+    /** Asks the ESP32 to water once with the given level, if it is awake and connected. */
+    fun waterNow(level: WaterLevel) = bleClient.waterNow(level.code)
 
     /** Closes the valve straight away, ending any watering in progress. */
     fun stopWatering() = bleClient.stopWatering()

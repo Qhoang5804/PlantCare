@@ -10,7 +10,7 @@ data class Plant(
     val id: Int,
     val name: String,
     val location: String,
-    val waterMl: Int,          // user's preferred water amount
+    val waterLevel: WaterLevel, // how much water to give each time: low, medium or heavy
     val photo: File? = null,   // user-taken photo on disk; null shows a placeholder icon
     val needsAttention: Boolean = false,
 )

@@ -52,7 +52,7 @@ import com.example.plantcare.ui.theme.WarmBg
 import com.example.plantcare.ui.theme.WarmFg
 
 /**
- * The left pane: greeting header, sensor status card, the Your plants heading with the AI plant ID
+ * The left pane: greeting header, sensor status card, the "Your plants" heading with the AI plant ID
  * and Add plant buttons, the optional AI tip, and one card per plant. Scrolls when there are many
  * plants.
  * @param selectedPlantId the plant to highlight, or null to highlight none (used while the Add plant
@@ -97,7 +97,11 @@ fun PlantListPane(
             ) {
                 Text("Your plants", style = PlantText.SectionTitle)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedPillButton("AI plant ID", Icons.Outlined.AutoAwesome, onToggleIdentifierTip)
+                    OutlinedPillButton(
+                        "AI plant ID",
+                        Icons.Outlined.AutoAwesome,
+                        onToggleIdentifierTip,
+                    )
                     FilledPillButton("Add plant", Icons.Outlined.Add, onAddPlant)
                 }
             }
@@ -202,7 +206,7 @@ private fun PlantCard(plant: Plant, readings: SensorReadings, selected: Boolean,
                 VerticalDivider(color = BorderSoft)
                 Spacer(Modifier.width(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Stat("Water amount", "${plant.waterMl} ml")
+                    Stat("Water level", plant.waterLevel.label)
                     Stat("Temperature", readings.temperatureText)
                     Stat("Light", readings.lightText)
                 }
