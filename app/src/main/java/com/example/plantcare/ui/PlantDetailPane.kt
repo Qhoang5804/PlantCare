@@ -47,8 +47,6 @@ import com.example.plantcare.ui.theme.PlantText
  * @param moistureTargetPercent the soil moisture to keep, shared by all plants because there is one sensor
  * @param moistureTargetSynced whether the sensor has confirmed holding that target
  * @param onMoistureTargetChange called with the final value when the user lets go of the target slider
- * @param valvePlantName the name of the plant the valve waters, or null if none is selected
- * @param valveLevel the water level of that plant, or null
  * @param onDelete called after the user confirms in the dialog
  */
 @Composable
@@ -64,8 +62,6 @@ fun PlantDetailPane(
     moistureTargetPercent: Int,
     moistureTargetSynced: Boolean,
     onMoistureTargetChange: (Int) -> Unit,
-    valvePlantName: String?,
-    valveLevel: WaterLevel?,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -126,8 +122,6 @@ fun PlantDetailPane(
             targetPercent = moistureTargetPercent,
             synced = moistureTargetSynced,
             onTargetChange = onMoistureTargetChange,
-            valvePlantName = valvePlantName,
-            valveLevel = valveLevel,
             modifier = Modifier.padding(top = 22.dp),
         )
 

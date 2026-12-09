@@ -90,7 +90,7 @@ fun NewPlantPane(
                     onClick = takePhoto,
                 )
                 OutlinedPillButton(
-                    text = "Identify plant",
+                    text = "Not sure what plant?",
                     icon = Icons.Outlined.Search,
                     onClick = onIdentify,
                     enabled = draft.photo != null,

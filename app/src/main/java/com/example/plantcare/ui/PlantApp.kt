@@ -38,7 +38,6 @@ fun PlantApp(vm: PlantsViewModel = viewModel()) {
     val valvePlantId by vm.valvePlantId.collectAsState()
     val draft = vm.draft
     val selected = plants.firstOrNull { it.id == vm.selectedPlantId } ?: plants.firstOrNull()
-    val valvePlant = plants.firstOrNull { it.id == valvePlantId }
 
     Surface(modifier = Modifier.fillMaxSize(), color = Shell) {
         Row(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -50,11 +49,9 @@ fun PlantApp(vm: PlantsViewModel = viewModel()) {
                 onDisconnectSensor = vm::disconnectSensor,
                 // While the Add plant form is open, no card is highlighted
                 selectedPlantId = if (draft != null) null else selected?.id,
-                showIdentifierTip = vm.showIdentifierTip,
                 onPlantClick = vm::selectPlant,
                 valvePlantId = valvePlantId,
                 onUseForWatering = vm::setValvePlant,
-                onToggleIdentifierTip = vm::toggleIdentifierTip,
                 onAddPlant = vm::startAddingPlant,
                 modifier = Modifier.weight(0.45f).fillMaxHeight(),
             )
@@ -83,8 +80,6 @@ fun PlantApp(vm: PlantsViewModel = viewModel()) {
                     moistureTargetPercent = moistureTarget,
                     moistureTargetSynced = moistureTargetSynced,
                     onMoistureTargetChange = vm::setMoistureTarget,
-                    valvePlantName = valvePlant?.name,
-                    valveLevel = valvePlant?.waterLevel,
                     onDelete = { vm.deletePlant(selected.id) },
                     modifier = rightPane,
                 )

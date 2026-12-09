@@ -54,8 +54,8 @@ import com.example.plantcare.ui.theme.WarmBg
 import com.example.plantcare.ui.theme.WarmFg
 
 /**
- * The left pane: greeting header, sensor status card, the Your plants heading with the AI plant ID
- * and Add plant buttons, the optional AI tip, and one card per plant. Scrolls when there are many
+ * The left pane: greeting header, sensor status card, the Your plants heading with the Add plant
+ * button, and one card per plant. Scrolls when there are many
  * plants.
  * @param selectedPlantId the plant to highlight, or null to highlight none (used while the Add plant
  *    form is open)
@@ -72,11 +72,9 @@ fun PlantListPane(
     onConnectSensor: () -> Unit,
     onDisconnectSensor: () -> Unit,
     selectedPlantId: Int?,
-    showIdentifierTip: Boolean,
     onPlantClick: (Int) -> Unit,
     valvePlantId: Int?,
     onUseForWatering: (Int) -> Unit,
-    onToggleIdentifierTip: () -> Unit,
     onAddPlant: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -102,15 +100,8 @@ fun PlantListPane(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text("Your plants", style = PlantText.SectionTitle)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedPillButton("AI plant ID", Icons.Outlined.AutoAwesome, onToggleIdentifierTip)
-                    FilledPillButton("Add plant", Icons.Outlined.Add, onAddPlant)
-                }
+                FilledPillButton("Add plant", Icons.Outlined.Add, onAddPlant)
             }
-        }
-
-        if (showIdentifierTip) {
-            item { IdentifierTip() }
         }
 
         items(plants, key = { it.id }) { plant ->
@@ -133,40 +124,9 @@ fun PlantListPane(
 @Composable
 private fun Header() {
     Column(modifier = Modifier.padding(bottom = 22.dp)) {
-        Text("MY GARDEN", style = PlantText.Eyebrow)
-        Spacer(Modifier.height(8.dp))
-        Text("Good morning, Jamie", style = PlantText.PageTitle)
+        Text("Welcome Back!", style = PlantText.PageTitle)
         Spacer(Modifier.height(5.dp))
-        Text("Your plants are looking healthy today.", style = PlantText.Subtitle)
-    }
-}
-
-/**
- * The tip that appears under the heading when AI plant ID is tapped. Informational only for now.
- */
-@Composable
-private fun IdentifierTip() {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 4.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(TipBg)
-            .border(1.dp, TipBorder, RoundedCornerShape(16.dp))
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(13.dp),
-    ) {
-        Box(
-            modifier = Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(TipIconBg),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = PrimaryDark, modifier = Modifier.size(22.dp))
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text("Not sure what plant you have?", style = PlantText.TipTitle)
-            Text("Use AI plant ID to scan a leaf and identify the plant.", style = PlantText.TipBody)
-        }
+        Text("Remember to check on your plants once in a while!", style = PlantText.Subtitle)
     }
 }
 
@@ -207,35 +167,39 @@ private fun PlantCard(
                 foreground = if (warm) WarmFg else LeafFg,
             )
 
+            // Name, location and the three stats stacked, lined up with the photo
             Column(modifier = Modifier.weight(1f)) {
-                Text(plant.name, style = PlantText.CardName, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        plant.name,
+                        style = PlantText.CardName,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Box(
+                        Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(if (warm) StatusWarn else StatusOk)
+                    )
+                }
+                Spacer(Modifier.height(3.dp))
                 Text(plant.location, style = PlantText.CardLocation, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(10.dp))
-                if (usedForWatering) {
-                    FilledPillButton("Selected", Icons.Outlined.Check, onClick = {}, enabled = false)
-                } else {
-                    OutlinedPillButton("Select", Icons.Outlined.WaterDrop, onUseForWatering)
-                }
-            }
-
-            // Stats, separated from the name by a thin left border
-            Row(modifier = Modifier.height(IntrinsicSize.Min)) {
-                VerticalDivider(color = BorderSoft)
-                Spacer(Modifier.width(16.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Stat("Water level", plant.waterLevel.label)
                     Stat("Temperature", readings.temperatureText)
                     Stat("Light", readings.lightText)
                 }
             }
 
-            Box(
-                Modifier
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(if (warm) StatusWarn else StatusOk)
-            )
+            // The Select button sits at the far right
+            if (usedForWatering) {
+                FilledPillButton("Selected", Icons.Outlined.Check, onClick = {}, enabled = false)
+            } else {
+                OutlinedPillButton("Select", Icons.Outlined.WaterDrop, onUseForWatering)
+            }
         }
     }
 }
